@@ -12,10 +12,9 @@ import { useApp } from "@/lib/store";
 import type { TMDBTitle, WatchlistItem, WatchlistStatus, MediaType } from "@/lib/types";
 import FriendNetworkSheet from "@/components/FriendNetworkSheet";
 import SendMessageSheet from "@/components/SendMessageSheet";
-import { FriendFavoriteActors } from "@/components/FavoriteActorsRow";
-import { fetchFavoriteActors } from "@/lib/favoriteActors";
+import { FriendFavorites } from "@/components/FavoritesRow";
+import { fetchActorEntries, fetchTitleEntries, type FavoriteEntry, type FavoriteKind } from "@/lib/favorites";
 import { useAuth } from "@/lib/authContext";
-import type { FavoriteActor } from "@/lib/actors";
 
 type Tab = "watched" | "watchlist";
 
@@ -58,8 +57,16 @@ export default function FriendProfilePage() {
   const [friendCount, setFriendCount] = useState<number>(0);
   const [messageSheetOpen, setMessageSheetOpen] = useState(false);
   const { user } = useAuth();
-  const [friendActors, setFriendActors] = useState<FavoriteActor[] | null>(null);
-  const [viewerActorIds, setViewerActorIds] = useState<Set<number>>(new Set());
+  const [friendFavs, setFriendFavs] = useState<Record<FavoriteKind, FavoriteEntry[] | null>>({
+    movie: null,
+    tv: null,
+    actor: null,
+  });
+  const [viewerFavIds, setViewerFavIds] = useState<Record<FavoriteKind, Set<number>>>({
+    movie: new Set(),
+    tv: new Set(),
+    actor: new Set(),
+  });
   const [stats, setStats] = useState<{ watched: number; watchlist: number; inCommon: number } | null>(null);
   const [selectedMessageItem, setSelectedMessageItem] = useState<EnrichedItem | null>(null);
 
@@ -83,11 +90,16 @@ export default function FriendProfilePage() {
 
   useEffect(() => {
     let cancelled = false;
-    setFriendActors(null);
-    fetchFavoriteActors(friendId).then((a) => { if (!cancelled) setFriendActors(a); });
+    setFriendFavs({ movie: null, tv: null, actor: null });
+    // Per profile: one query for favorite_titles (both lists), one for favorite_actors.
+    Promise.all([fetchTitleEntries(friendId), fetchActorEntries(friendId)]).then(([t, a]) => {
+      if (!cancelled) setFriendFavs({ movie: t.movie, tv: t.tv, actor: a });
+    });
     if (user) {
-      fetchFavoriteActors(user.id).then((a) => {
-        if (!cancelled) setViewerActorIds(new Set(a.map((x) => x.tmdb_person_id)));
+      Promise.all([fetchTitleEntries(user.id), fetchActorEntries(user.id)]).then(([t, a]) => {
+        if (cancelled) return;
+        const ids = (list: FavoriteEntry[]) => new Set(list.map((e) => e.id));
+        setViewerFavIds({ movie: ids(t.movie), tv: ids(t.tv), actor: ids(a) });
       });
     }
     return () => { cancelled = true; };
@@ -222,7 +234,7 @@ export default function FriendProfilePage() {
 
         {/* Stats tile */}
         <div
-          className="flex rounded-2xl mb-3"
+          className="flex rounded-2xl mb-5"
           style={{
             background: "var(--surface)",
             border: "0.5px solid var(--border)",
@@ -248,6 +260,17 @@ export default function FriendProfilePage() {
             </div>
           ))}
         </div>
+
+        {/* Favorites */}
+        {(["movie", "tv", "actor"] as FavoriteKind[]).map((kind) => (
+          <FriendFavorites
+            key={kind}
+            kind={kind}
+            entries={friendFavs[kind]}
+            friendName={displayName}
+            viewerIds={viewerFavIds[kind]}
+          />
+        ))}
 
         {/* Friends card */}
         <button
@@ -281,8 +304,6 @@ export default function FriendProfilePage() {
           </svg>
         </button>
 
-        {/* Favorite actors */}
-        <FriendFavoriteActors actors={friendActors} friendName={displayName} viewerFavoriteIds={viewerActorIds} />
 
         {/* Tabs with sliding indicator */}
         <div className="relative flex p-[3px] rounded-[24px]" style={{ background: "var(--surface-2)" }}>

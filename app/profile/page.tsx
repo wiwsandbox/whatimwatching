@@ -11,10 +11,9 @@ import { useAuth } from "@/lib/authContext";
 import { getClient } from "@/lib/supabase/client";
 import AddFriendSheet from "@/components/AddFriendSheet";
 import OnboardingOverlay from "@/components/OnboardingOverlay";
-import { OwnFavoriteActors } from "@/components/FavoriteActorsRow";
-import FavoriteActorsSheet from "@/components/FavoriteActorsSheet";
-import { fetchFavoriteActors } from "@/lib/favoriteActors";
-import type { FavoriteActor } from "@/lib/actors";
+import { OwnFavorites } from "@/components/FavoritesRow";
+import FavoritesSheet from "@/components/FavoritesSheet";
+import { fetchActorEntries, fetchTitleEntries, type FavoriteEntry, type FavoriteKind } from "@/lib/favorites";
 
 const STREAMING_SERVICES = [
   "Netflix","Max","Hulu","Apple TV+","Prime Video",
@@ -48,8 +47,14 @@ export default function ProfilePage() {
   const [bioSaving, setBioSaving] = useState(false);
 
   const [activeServices, setActiveServices] = useState<Set<string>>(new Set());
-  const [favoriteActors, setFavoriteActors] = useState<FavoriteActor[] | null>(null);
-  const [actorsSheetOpen, setActorsSheetOpen] = useState(false);
+  const [favorites, setFavorites] = useState<Record<FavoriteKind, FavoriteEntry[] | null>>({
+    movie: null,
+    tv: null,
+    actor: null,
+  });
+  const [favSheetKind, setFavSheetKind] = useState<FavoriteKind>("movie");
+  const [favSheetOpen, setFavSheetOpen] = useState(false);
+  const openFavSheet = (kind: FavoriteKind) => { setFavSheetKind(kind); setFavSheetOpen(true); };
   const [avatarUploading, setAvatarUploading] = useState(false);
 
   const watchedCount = watchlist.filter((w) => w.status === "watched").length;
@@ -100,7 +105,9 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!user) return;
-    fetchFavoriteActors(user.id).then(setFavoriteActors);
+    // One query for both title lists, one for actors.
+    fetchTitleEntries(user.id).then((t) => setFavorites((f) => ({ ...f, movie: t.movie, tv: t.tv })));
+    fetchActorEntries(user.id).then((a) => setFavorites((f) => ({ ...f, actor: a })));
   }, [user]);
 
   const toggleService = useCallback(
@@ -272,6 +279,11 @@ export default function ProfilePage() {
           </div>
         </div>
 
+        {/* ── Favorites ── */}
+        <OwnFavorites kind="movie" entries={favorites.movie} onOpenSheet={() => openFavSheet("movie")} />
+        <OwnFavorites kind="tv" entries={favorites.tv} onOpenSheet={() => openFavSheet("tv")} />
+        <OwnFavorites kind="actor" entries={favorites.actor} onOpenSheet={() => openFavSheet("actor")} />
+
         {/* ── Friends ── */}
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.08em] mb-2 px-1" style={{ color: "var(--text-secondary)" }}>
@@ -350,9 +362,6 @@ export default function ProfilePage() {
             </svg>
           </Link>
         </div>
-
-        {/* ── Favorite actors ── */}
-        <OwnFavoriteActors actors={favoriteActors} onOpenSheet={() => setActorsSheetOpen(true)} />
 
         {/* ── Streaming services ── */}
         <div>
@@ -473,12 +482,14 @@ export default function ProfilePage() {
       <AddFriendSheet isOpen={addFriendOpen} onClose={() => setAddFriendOpen(false)} />
 
       {user && (
-        <FavoriteActorsSheet
-          isOpen={actorsSheetOpen}
-          onClose={() => setActorsSheetOpen(false)}
+        <FavoritesSheet
+          key={favSheetKind}
+          kind={favSheetKind}
+          isOpen={favSheetOpen}
+          onClose={() => setFavSheetOpen(false)}
           userId={user.id}
-          actors={favoriteActors ?? []}
-          onChange={setFavoriteActors}
+          entries={favorites[favSheetKind] ?? []}
+          onChange={(entries) => setFavorites((f) => ({ ...f, [favSheetKind]: entries }))}
         />
       )}
 
