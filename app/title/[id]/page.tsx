@@ -30,6 +30,20 @@ export default function TitleDetailPage() {
   const [error, setError] = useState(false);
   const [recommendOpen, setRecommendOpen] = useState(false);
   const [rateOpen, setRateOpen] = useState(false);
+  const [actorOrigin, setActorOrigin] = useState<{ id: string; name: string } | null>(null);
+
+  // Arrived from an actor page: back button reads "← {Actor name}" and returns there.
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const id = sp.get("actorId");
+    const name = sp.get("actorName");
+    if (sp.get("from") === "actor" && id && name) setActorOrigin({ id, name });
+  }, []);
+
+  const handleBack = () => {
+    if (actorOrigin && window.history.length <= 1) router.push(`/actor/${actorOrigin.id}`);
+    else router.back();
+  };
 
   const [survivorActive, setSurvivorActive] = useState(false);
   const [overlayFading, setOverlayFading] = useState(false);
@@ -115,15 +129,25 @@ export default function TitleDetailPage() {
     <>
       <div className="min-h-screen pb-10" style={{ background: "var(--bg)" }}>
         {/* Back button */}
-        <button
-          onClick={() => router.back()}
-          className="fixed top-12 left-4 z-50 w-9 h-9 rounded-full flex items-center justify-center"
-          style={{ background: "rgba(255,250,248,0.9)", border: "0.5px solid var(--border)", boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}
-        >
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <path d="M11 4L6 9L11 14" stroke="var(--text-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        {actorOrigin ? (
+          <button
+            onClick={handleBack}
+            className="fixed top-12 left-4 z-50 h-11 max-w-[70%] px-4 rounded-full flex items-center gap-1 text-sm font-semibold"
+            style={{ background: "rgba(255,250,248,0.9)", border: "0.5px solid var(--border)", boxShadow: "0 2px 8px rgba(0,0,0,0.1)", color: "var(--text-primary)" }}
+          >
+            <span className="truncate">← {actorOrigin.name}</span>
+          </button>
+        ) : (
+          <button
+            onClick={() => router.back()}
+            className="fixed top-12 left-4 z-50 w-9 h-9 rounded-full flex items-center justify-center"
+            style={{ background: "rgba(255,250,248,0.9)", border: "0.5px solid var(--border)", boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M11 4L6 9L11 14" stroke="var(--text-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
 
         {/* Backdrop */}
         <div className="relative w-full h-[240px] overflow-hidden">

@@ -7,7 +7,7 @@ import { tmdbImage } from "@/lib/tmdb";
 interface PosterImageProps {
   path: string | null;
   alt: string;
-  size?: "w92" | "w185" | "w342" | "w500";
+  size?: "w92" | "w154" | "w185" | "w342" | "w500";
   className?: string;
   fill?: boolean;
   width?: number;

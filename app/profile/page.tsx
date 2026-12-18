@@ -11,6 +11,10 @@ import { useAuth } from "@/lib/authContext";
 import { getClient } from "@/lib/supabase/client";
 import AddFriendSheet from "@/components/AddFriendSheet";
 import OnboardingOverlay from "@/components/OnboardingOverlay";
+import { OwnFavoriteActors } from "@/components/FavoriteActorsRow";
+import FavoriteActorsSheet from "@/components/FavoriteActorsSheet";
+import { fetchFavoriteActors } from "@/lib/favoriteActors";
+import type { FavoriteActor } from "@/lib/actors";
 
 const STREAMING_SERVICES = [
   "Netflix","Max","Hulu","Apple TV+","Prime Video",
@@ -44,6 +48,8 @@ export default function ProfilePage() {
   const [bioSaving, setBioSaving] = useState(false);
 
   const [activeServices, setActiveServices] = useState<Set<string>>(new Set());
+  const [favoriteActors, setFavoriteActors] = useState<FavoriteActor[] | null>(null);
+  const [actorsSheetOpen, setActorsSheetOpen] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
 
   const watchedCount = watchlist.filter((w) => w.status === "watched").length;
@@ -91,6 +97,11 @@ export default function ProfilePage() {
     loadSentCount();
     loadServices();
   }, [user, supabase, addFriendOpen]);
+
+  useEffect(() => {
+    if (!user) return;
+    fetchFavoriteActors(user.id).then(setFavoriteActors);
+  }, [user]);
 
   const toggleService = useCallback(
     async (service: string) => {
@@ -340,6 +351,9 @@ export default function ProfilePage() {
           </Link>
         </div>
 
+        {/* ── Favorite actors ── */}
+        <OwnFavoriteActors actors={favoriteActors} onOpenSheet={() => setActorsSheetOpen(true)} />
+
         {/* ── Streaming services ── */}
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.08em] mb-2 px-1" style={{ color: "var(--text-secondary)" }}>
@@ -457,6 +471,16 @@ export default function ProfilePage() {
       <BottomNav />
 
       <AddFriendSheet isOpen={addFriendOpen} onClose={() => setAddFriendOpen(false)} />
+
+      {user && (
+        <FavoriteActorsSheet
+          isOpen={actorsSheetOpen}
+          onClose={() => setActorsSheetOpen(false)}
+          userId={user.id}
+          actors={favoriteActors ?? []}
+          onChange={setFavoriteActors}
+        />
+      )}
 
       {/* Bio edit sheet */}
       {bioSheetOpen && (
