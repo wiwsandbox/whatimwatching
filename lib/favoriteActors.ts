@@ -19,11 +19,13 @@ export async function logActorEvent(
   userId: string,
   eventType: "actor_favorited" | "actor_unfavorited" | "actor_reordered" | "actor_page_viewed",
   tmdbPersonId: number,
-  source: ActorEventSource
+  // null when the visit didn't come from a profile (e.g. a shared link)
+  source: ActorEventSource | null,
+  extra?: Record<string, unknown>
 ) {
   await getClient()
     .from("events")
-    .insert({ user_id: userId, event_type: eventType, metadata: { tmdb_person_id: tmdbPersonId, source } })
+    .insert({ user_id: userId, event_type: eventType, metadata: { tmdb_person_id: tmdbPersonId, source, ...extra } })
     .then(() => {}, () => {});
 }
 
@@ -54,11 +56,14 @@ export async function removeFavoriteActor(userId: string, personId: number): Pro
 export async function reorderFavoriteActors(
   userId: string,
   personIds: number[],
-  movedPersonId: number
+  moved: { personId: number; fromPosition: number; toPosition: number }
 ): Promise<{ error: string | null }> {
   const { error } = await getClient().rpc("reorder_favorite_actors", { p_person_ids: personIds });
   if (error) return { error: error.message };
-  logActorEvent(userId, "actor_reordered", movedPersonId, "own_profile");
+  logActorEvent(userId, "actor_reordered", moved.personId, "own_profile", {
+    from_position: moved.fromPosition,
+    to_position: moved.toPosition,
+  });
   return { error: null };
 }
 

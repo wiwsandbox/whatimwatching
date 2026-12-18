@@ -57,11 +57,17 @@ export default function ActorPage() {
   }, [personId]);
 
   // ── Page-view event ──
+  // Logged once per arrival. The history entry is marked after logging, so coming
+  // back to it (the "← Actor" button on a title page, or swipe-back) is not a new view.
   useEffect(() => {
     if (!user || loggedView.current) return;
     loggedView.current = true;
+    const state = window.history.state ?? {};
+    if (state.wiwActorViewLogged === personId) return;
+    window.history.replaceState({ ...state, wiwActorViewLogged: personId }, "");
     const src = new URLSearchParams(window.location.search).get("source");
-    const source: ActorEventSource = src === "friend_profile" ? "friend_profile" : "own_profile";
+    const source: ActorEventSource | null =
+      src === "own_profile" || src === "friend_profile" ? src : null;
     logActorEvent(user.id, "actor_page_viewed", personId, source);
   }, [user, personId]);
 

@@ -135,7 +135,11 @@ export default function FavoriteActorsSheet({
     order.splice(to, 0, moved);
     onChange(order.map((a, i) => ({ ...a, position: i + 1 })));
     setBusy(true);
-    const { error } = await reorderFavoriteActors(userId, order.map((a) => a.tmdb_person_id), moved.tmdb_person_id);
+    const { error } = await reorderFavoriteActors(userId, order.map((a) => a.tmdb_person_id), {
+      personId: moved.tmdb_person_id,
+      fromPosition: from + 1,
+      toPosition: to + 1,
+    });
     if (error) {
       onChange(prev);
       showToast("Could not save order");
