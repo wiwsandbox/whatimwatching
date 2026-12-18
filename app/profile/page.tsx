@@ -17,11 +17,6 @@ const STREAMING_SERVICES = [
   "Disney+","Peacock","Paramount+","Starz","Showtime",
 ];
 
-const GENRES = [
-  "Thriller","Drama","Documentary","Comedy","Sci-fi",
-  "Horror","Action","Romance","Crime","Animation","Fantasy","History",
-];
-
 interface Friend {
   id: string;
   username: string | null;
@@ -49,7 +44,6 @@ export default function ProfilePage() {
   const [bioSaving, setBioSaving] = useState(false);
 
   const [activeServices, setActiveServices] = useState<Set<string>>(new Set());
-  const [activeGenres, setActiveGenres] = useState<Set<string>>(new Set());
   const [avatarUploading, setAvatarUploading] = useState(false);
 
   const watchedCount = watchlist.filter((w) => w.status === "watched").length;
@@ -93,18 +87,9 @@ export default function ProfilePage() {
       if (data) setActiveServices(new Set(data.map((r) => r.service_name)));
     }
 
-    async function loadGenres() {
-      const { data } = await supabase
-        .from("user_genre_preferences")
-        .select("genre")
-        .eq("user_id", user!.id);
-      if (data) setActiveGenres(new Set(data.map((r) => r.genre)));
-    }
-
     loadFriends();
     loadSentCount();
     loadServices();
-    loadGenres();
   }, [user, supabase, addFriendOpen]);
 
   const toggleService = useCallback(
@@ -124,25 +109,6 @@ export default function ProfilePage() {
       }
     },
     [user, supabase, activeServices]
-  );
-
-  const toggleGenre = useCallback(
-    async (genre: string) => {
-      if (!user) return;
-      const isActive = activeGenres.has(genre);
-      setActiveGenres((prev) => {
-        const next = new Set(prev);
-        if (isActive) next.delete(genre);
-        else next.add(genre);
-        return next;
-      });
-      if (isActive) {
-        await supabase.from("user_genre_preferences").delete().eq("user_id", user.id).eq("genre", genre);
-      } else {
-        await supabase.from("user_genre_preferences").insert({ user_id: user.id, genre });
-      }
-    },
-    [user, supabase, activeGenres]
   );
 
   const openBioSheet = () => {
@@ -398,37 +364,6 @@ export default function ProfilePage() {
                     }
                   >
                     {service}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* ── Taste profile ── */}
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] mb-2 px-1" style={{ color: "var(--text-secondary)" }}>
-            Taste profile
-          </p>
-          <div
-            className="p-4 rounded-2xl"
-            style={{ background: "var(--surface)", border: "0.5px solid var(--border)", boxShadow: "0 2px 12px rgba(180,100,80,0.06)" }}
-          >
-            <div className="flex flex-wrap" style={{ gap: 8 }}>
-              {GENRES.map((genre) => {
-                const active = activeGenres.has(genre);
-                return (
-                  <button
-                    key={genre}
-                    onClick={() => toggleGenre(genre)}
-                    className="transition-all active:scale-95"
-                    style={
-                      active
-                        ? { background: "#FFF0EE", color: "#C44030", border: "0.5px solid #FACCBC", borderRadius: 20, padding: "6px 14px", fontSize: 12, fontWeight: 500 }
-                        : { background: "transparent", color: "#DDD0CB", border: "1px dashed #E8DDD8", borderRadius: 20, padding: "6px 14px", fontSize: 12, fontWeight: 400 }
-                    }
-                  >
-                    {genre}
                   </button>
                 );
               })}

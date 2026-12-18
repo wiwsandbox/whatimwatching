@@ -53,7 +53,26 @@ export default function FriendProfilePage() {
   const [networkSheetOpen, setNetworkSheetOpen] = useState(false);
   const [friendCount, setFriendCount] = useState<number>(0);
   const [messageSheetOpen, setMessageSheetOpen] = useState(false);
+  const [stats, setStats] = useState<{ watched: number; watchlist: number; inCommon: number } | null>(null);
   const [selectedMessageItem, setSelectedMessageItem] = useState<EnrichedItem | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setStats(null);
+    supabase
+      .rpc("friend_profile_stats", { p_friend_id: friendId })
+      .single<{ watched_count: number; watchlist_count: number; in_common_count: number }>()
+      .then(({ data, error }) => {
+        if (cancelled || error || !data) return;
+        setStats({
+          watched: data.watched_count,
+          watchlist: data.watchlist_count,
+          inCommon: data.in_common_count,
+        });
+      });
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [friendId]);
 
   useEffect(() => {
     async function load() {
@@ -180,6 +199,35 @@ export default function FriendProfilePage() {
               <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>{friend.bio}</p>
             )}
           </div>
+        </div>
+
+        {/* Stats tile */}
+        <div
+          className="flex rounded-2xl mb-3"
+          style={{
+            background: "var(--surface)",
+            border: "0.5px solid var(--border)",
+            boxShadow: "0 2px 12px rgba(180, 100, 80, 0.06)",
+          }}
+        >
+          {[
+            { label: "Watched", value: stats?.watched, numColor: "var(--text-primary)", labelColor: "var(--text-muted)" },
+            { label: "Watchlist", value: stats?.watchlist, numColor: "var(--text-primary)", labelColor: "var(--text-muted)" },
+            { label: "In common", value: stats?.inCommon, numColor: "#e0403a", labelColor: "#c4372f" },
+          ].map((stat, i) => (
+            <div
+              key={stat.label}
+              className="flex-1 flex flex-col items-center py-3"
+              style={i < 2 ? { borderRight: "0.5px solid var(--border)" } : {}}
+            >
+              <span className="text-xl font-bold leading-none" style={{ color: stat.numColor }}>
+                {stat.value ?? "–"}
+              </span>
+              <span className="text-[10px] mt-1 uppercase tracking-[0.06em]" style={{ color: stat.labelColor }}>
+                {stat.label}
+              </span>
+            </div>
+          ))}
         </div>
 
         {/* Friends card */}
