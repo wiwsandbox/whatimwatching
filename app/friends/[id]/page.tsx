@@ -421,7 +421,7 @@ function FriendTitleRow({
     >
       <div className="relative w-12 h-[72px] overflow-hidden flex-shrink-0" style={{ background: "var(--surface-2)", borderRadius: 8 }}>
         {title ? (
-          <PosterImage path={title.poster_path} alt={displayTitle} size="w92" fill />
+          <PosterImage path={title.poster_path} alt={displayTitle} size="w92" fill sizes="48px" />
         ) : (
           <div className="w-full h-full animate-pulse" style={{ background: "var(--surface-2)", borderRadius: 8 }} />
         )}

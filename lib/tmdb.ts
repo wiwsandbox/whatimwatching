@@ -4,7 +4,7 @@ const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
 export const tmdbImage = (
   path: string | null,
-  size: "w92" | "w154" | "w185" | "w342" | "w500" | "w780" | "original" = "w342"
+  size: "w92" | "w154" | "w185" | "w342" | "w500" | "w780" | "h632" | "original" = "w342"
 ): string => {
   if (!path) return "/placeholder-poster.svg";
   return `${IMAGE_BASE}/${size}${path}`;

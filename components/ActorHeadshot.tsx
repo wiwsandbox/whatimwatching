@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { tmdbImage } from "@/lib/tmdb";
 
-/** Circular TMDB headshot (w185). `ring` adds the shared-favorite coral ring. */
+/** Circular TMDB headshot. `ring` adds the shared-favorite coral ring. */
 export default function ActorHeadshot({
   path,
   name,
@@ -37,10 +37,12 @@ export default function ActorHeadshot({
     >
       {path && !error ? (
         <Image
-          src={tmdbImage(path, "w185")}
+          // h632 marks this as a profile image for lib/imageLoader, which picks the real size
+          src={tmdbImage(path, "h632")}
           alt={name}
           width={size}
           height={size}
+          sizes={`${size}px`}
           className="object-cover w-full h-full"
           onError={() => setError(true)}
         />

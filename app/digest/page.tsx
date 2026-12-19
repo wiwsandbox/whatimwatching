@@ -164,7 +164,7 @@ function SectionLabel({ children, count }: { children: React.ReactNode; count: n
 function Poster({ path, width, height, radius = 6 }: { path: string | null; width: number; height: number; radius?: number }) {
   return (
     <div className="flex-shrink-0" style={{ width, height, borderRadius: radius, overflow: "hidden", background: "var(--surface-2)" }}>
-      {path && <Image src={tmdbImage(path, "w185")} alt="" width={width} height={height} className="object-cover" />}
+      {path && <Image src={tmdbImage(path, "w185")} alt="" width={width} height={height} sizes={`${width}px`} className="object-cover" />}
     </div>
   );
 }

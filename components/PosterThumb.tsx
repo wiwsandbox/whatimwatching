@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { tmdbImage } from "@/lib/tmdb";
 
-/** Small 2:3 TMDB poster (w154). `ring` adds the shared-favorite coral outline. */
+/** Small 2:3 TMDB poster. `ring` adds the shared-favorite coral outline. */
 export default function PosterThumb({
   path,
   title,
@@ -38,6 +38,7 @@ export default function PosterThumb({
           alt={title}
           width={width}
           height={height}
+          sizes={`${width}px`}
           className="object-cover w-full h-full"
           onError={() => setError(true)}
         />

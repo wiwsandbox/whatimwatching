@@ -152,7 +152,7 @@ export default function TitleDetailPage() {
         {/* Backdrop */}
         <div className="relative w-full h-[240px] overflow-hidden">
           {backdropUrl ? (
-            <Image src={backdropUrl} alt={displayTitle} fill className="object-cover" priority />
+            <Image src={backdropUrl} alt={displayTitle} fill sizes="(max-width: 390px) 100vw, 390px" className="object-cover" priority />
           ) : (
             <div className="w-full h-full" style={{ background: "var(--surface-2)" }} />
           )}
@@ -172,7 +172,7 @@ export default function TitleDetailPage() {
               className="relative w-[90px] h-[135px] overflow-hidden flex-shrink-0"
               style={{ borderRadius: 16, border: "0.5px solid var(--border)", boxShadow: "0 8px 24px rgba(180,100,80,0.15)" }}
             >
-              <PosterImage path={title.poster_path} alt={displayTitle} size="w185" fill />
+              <PosterImage path={title.poster_path} alt={displayTitle} size="w185" fill sizes="90px" />
             </div>
 
             {/* Basic info */}

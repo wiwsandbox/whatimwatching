@@ -170,7 +170,7 @@ function SearchResultRow({
     >
       <Link href={`/title/${item.media_type}-${item.id}`} className="flex-shrink-0">
         <div className="relative w-12 h-[72px] overflow-hidden" style={{ background: "var(--surface-2)", borderRadius: 8 }}>
-          <PosterImage path={item.poster_path} alt={title} size="w92" fill />
+          <PosterImage path={item.poster_path} alt={title} size="w92" fill sizes="48px" />
         </div>
       </Link>
 

@@ -297,6 +297,7 @@ export default function InboxPage() {
                               alt={msg.showTitle ?? ""}
                               width={28}
                               height={42}
+                              sizes="28px"
                               className="object-cover flex-shrink-0"
                               style={{ borderRadius: 6 }}
                             />

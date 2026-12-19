@@ -12,6 +12,8 @@ interface PosterImageProps {
   fill?: boolean;
   width?: number;
   height?: number;
+  /** Displayed width, e.g. "48px". Pass it with `fill` so thumbnails do not load large files. */
+  sizes?: string;
 }
 
 export default function PosterImage({
@@ -22,6 +24,7 @@ export default function PosterImage({
   fill = false,
   width,
   height,
+  sizes,
 }: PosterImageProps) {
   const [error, setError] = useState(false);
 
@@ -50,7 +53,7 @@ export default function PosterImage({
         fill
         className={`object-cover ${className}`}
         onError={() => setError(true)}
-        sizes="(max-width: 390px) 100vw, 390px"
+        sizes={sizes ?? "(max-width: 390px) 100vw, 390px"}
       />
     );
   }
@@ -61,6 +64,7 @@ export default function PosterImage({
       alt={alt}
       width={width || 100}
       height={height || 150}
+      sizes={sizes ?? `${width || 100}px`}
       className={`object-cover ${className}`}
       onError={() => setError(true)}
     />

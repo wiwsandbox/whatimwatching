@@ -139,6 +139,7 @@ export default function SendMessageSheet({
                   alt={showContext.showTitle}
                   width={40}
                   height={60}
+                  sizes="40px"
                   className="rounded-lg object-cover flex-shrink-0"
                 />
               )}
