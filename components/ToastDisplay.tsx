@@ -42,7 +42,7 @@ export default function ToastDisplay() {
           <path d="M2 5L4.5 7.5L8.5 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </div>
-      {toast.message}
+      <span className="truncate">{toast.message}</span>
     </div>
   );
 }

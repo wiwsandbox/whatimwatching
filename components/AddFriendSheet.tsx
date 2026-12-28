@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useInvite } from "@/lib/useInvite";
 
 const COUNTRY_CODES = [
   { code: "+1", flag: "🇺🇸", name: "US" },
@@ -12,22 +13,18 @@ const COUNTRY_CODES = [
 
 type ResultState =
   | { type: "found" }
-  | { type: "invited" }
-  | { type: "not_found" }
+  | { type: "not_found"; phone: string }
   | { type: "error"; message: string }
   | null;
 
 export default function AddFriendSheet({
   isOpen,
   onClose,
-  onSuccess,
-  elevated,
 }: {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
-  elevated?: boolean;
 }) {
+  const { inviteBySms } = useInvite("add_by_phone", { active: isOpen });
   const [visible, setVisible] = useState(false);
   const [countryCode, setCountryCode] = useState("+1");
   const [phone, setPhone] = useState("");
@@ -85,14 +82,8 @@ export default function AddFriendSheet({
         setResult({ type: "error", message: json.error });
       } else if (json.found) {
         setResult({ type: "found" });
-      } else if (json.smsSent) {
-        setResult({ type: "invited" });
-      } else if (json.smsError) {
-        setResult({ type: "error", message: `Couldn't send invite: ${json.smsError}` });
-      } else if (json.noTwilio) {
-        setResult({ type: "error", message: "No wiw account found for that number and SMS invites aren't configured." });
       } else {
-        setResult({ type: "not_found" });
+        setResult({ type: "not_found", phone: fullPhone });
       }
     } catch {
       setResult({ type: "error", message: "Network error — please try again" });
@@ -108,12 +99,12 @@ export default function AddFriendSheet({
   return (
     <>
       <div
-        className={`fixed inset-0 ${elevated ? "z-[120]" : "z-[80]"} transition-opacity duration-300`}
+        className={`fixed inset-0 z-[80] transition-opacity duration-300`}
         style={{ background: "rgba(0,0,0,0.4)", opacity: visible ? 1 : 0 }}
         onClick={onClose}
       />
       <div
-        className={`fixed ${elevated ? "z-[130]" : "z-[90]"} w-full max-w-[390px] rounded-t-3xl transition-transform duration-300`}
+        className={`fixed z-[90] w-full max-w-[390px] rounded-t-3xl transition-transform duration-300`}
         style={{
           bottom: 0,
           left: "50%",
@@ -130,10 +121,10 @@ export default function AddFriendSheet({
 
         <div className="px-5">
           <h2 className="text-xl font-bold mb-1" style={{ color: "#1a1a1a" }}>
-            Add a friend
+            Add by phone number
           </h2>
           <p className="text-xs mb-5" style={{ color: "#999999" }}>
-            Enter their phone number. If they&apos;re on wiw, we&apos;ll send them a request. If not, we&apos;ll invite them.
+            Enter their phone number. If they&apos;re on wiw, we&apos;ll send them a request.
           </p>
 
           {/* Phone input */}
@@ -186,21 +177,30 @@ export default function AddFriendSheet({
               style={
                 result.type === "error"
                   ? { background: "rgba(255,87,87,0.08)", color: "#ff5757", border: "1px solid rgba(255,87,87,0.2)" }
+                  : result.type === "not_found"
+                  ? { background: "#f7f7f7", color: "#1a1a1a", border: "1px solid #eeeeee" }
                   : { background: "rgba(16,185,129,0.08)", color: "#10b981", border: "1px solid rgba(16,185,129,0.2)" }
               }
             >
               {result.type === "found" && "Friend request sent!"}
-              {result.type === "invited" && "They're not on wiw yet — we've sent them an invite SMS."}
-              {result.type === "not_found" && "No wiw account found for that number."}
+              {result.type === "not_found" && "They're not on wiw yet."}
               {result.type === "error" && result.message}
             </div>
           )}
 
           {/* Buttons */}
           <div className="space-y-2 pb-2">
-            {result?.type === "found" || result?.type === "invited" ? (
+            {result?.type === "not_found" ? (
               <button
-                onClick={() => { onSuccess?.(); onClose(); }}
+                onClick={() => inviteBySms(result.phone)}
+                className="w-full py-4 rounded-2xl font-semibold text-sm transition-all active:scale-[0.98]"
+                style={{ background: "#ff5757", color: "white" }}
+              >
+                Text them an invite
+              </button>
+            ) : result?.type === "found" ? (
+              <button
+                onClick={onClose}
                 className="w-full py-4 rounded-2xl font-semibold text-sm"
                 style={{ background: "#ff5757", color: "white" }}
               >
@@ -222,7 +222,7 @@ export default function AddFriendSheet({
             )}
             <button
               onClick={onClose}
-              className="w-full py-3 rounded-2xl text-sm"
+              className="w-full min-h-[44px] rounded-2xl text-sm"
               style={{ color: "#999999" }}
             >
               Cancel

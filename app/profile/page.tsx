@@ -10,6 +10,7 @@ import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/authContext";
 import { getClient } from "@/lib/supabase/client";
 import AddFriendSheet from "@/components/AddFriendSheet";
+import { useInvite } from "@/lib/useInvite";
 import OnboardingOverlay from "@/components/OnboardingOverlay";
 import { OwnFavorites } from "@/components/FavoritesRow";
 import FavoritesSheet from "@/components/FavoritesSheet";
@@ -30,6 +31,7 @@ interface Friend {
 export default function ProfilePage() {
   const { user, profile, signOut, updateProfile } = useAuth();
   const { watchlist } = useApp();
+  const { invite } = useInvite("profile");
   const router = useRouter();
   const supabase = getClient();
 
@@ -140,16 +142,6 @@ export default function ProfilePage() {
     setBioSaving(false);
     setBioSheetOpen(false);
   }, [bioInput, updateProfile]);
-
-  const handleInvite = useCallback(() => {
-    const text =
-      "I've been using wiw to share what I'm watching with friends and family — join me: https://getwiwapp.com?ref=invite";
-    if (typeof navigator !== "undefined" && navigator.share) {
-      navigator.share({ text }).catch(() => {});
-    } else {
-      navigator.clipboard?.writeText(text).catch(() => {});
-    }
-  }, []);
 
   const handleAvatarTap = useCallback(() => {
     const input = document.createElement("input");
@@ -315,7 +307,7 @@ export default function ProfilePage() {
               </svg>
             </button>
             <button
-              onClick={handleInvite}
+              onClick={invite}
               className="w-full flex items-center gap-3 px-4 py-3.5 transition-opacity active:opacity-70"
             >
               <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "var(--surface-2)" }}>
@@ -326,8 +318,8 @@ export default function ProfilePage() {
                 </svg>
               </div>
               <div className="flex-1 text-left">
-                <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Invite someone</p>
-                <p className="text-xs" style={{ color: "var(--text-muted)" }}>Share wiw via SMS</p>
+                <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Invite a friend</p>
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>Text them your link</p>
               </div>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="flex-shrink-0">
                 <path d="M5 3L9 7L5 11" stroke="var(--text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -592,10 +584,10 @@ function ManageFriendsSheet({
             <h3 className="font-semibold text-base" style={{ color: "var(--text-primary)" }}>Friends</h3>
             <button
               onClick={onAddFriend}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
+              className="flex items-center gap-1.5 px-3 min-h-[44px] text-xs font-semibold transition-all active:scale-95"
               style={{ background: "#FFF1EF", color: "#C44030", border: "0.5px solid #FACCBC", borderRadius: 14 }}
             >
-              + Add friend
+              Add by phone number
             </button>
           </div>
         </div>

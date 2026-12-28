@@ -7,7 +7,7 @@ import AppHeader from "@/components/AppHeader";
 import RecommendationCard from "@/components/RecommendationCard";
 import DigestTile from "@/components/DigestTile";
 import SendMessageSheet from "@/components/SendMessageSheet";
-import AddFriendSheet from "@/components/AddFriendSheet";
+import { useInvite } from "@/lib/useInvite";
 import { useApp } from "@/lib/store";
 import { getMovie, getTVShow } from "@/lib/tmdb";
 import { getClient } from "@/lib/supabase/client";
@@ -24,7 +24,8 @@ export default function InboxPage() {
   const [tabVisible, setTabVisible] = useState(true);
   const [loading, setLoading] = useState(true);
   const [composeOpen, setComposeOpen] = useState(false);
-  const [addFriendOpen, setAddFriendOpen] = useState(false);
+  const { invite: inviteFromFriends } = useInvite("inbox_friends");
+  const { invite: inviteFromRecs } = useInvite("inbox_recommendations");
   const [digestEvents, setDigestEvents] = useState<DigestEvent[]>([]);
 
   const supabase = useRef(getClient()).current;
@@ -376,8 +377,8 @@ export default function InboxPage() {
                 <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>No friend activity yet</p>
                 <p className="text-xs mt-1 mb-5" style={{ color: "var(--text-muted)" }}>Invite friends to get recommendations, messages, and more</p>
                 <button
-                  onClick={() => setAddFriendOpen(true)}
-                  className="px-5 py-2.5 text-sm font-semibold transition-all active:scale-[0.97]"
+                  onClick={inviteFromFriends}
+                  className="px-5 min-h-[44px] text-sm font-semibold transition-all active:scale-[0.97]"
                   style={{ background: "var(--brand)", color: "white", borderRadius: 14 }}
                 >
                   Invite a friend
@@ -403,8 +404,8 @@ export default function InboxPage() {
                 <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>No recommendations yet</p>
                 <p className="text-xs mt-1 mb-5" style={{ color: "var(--text-muted)" }}>Invite a friend and they can send you titles to watch</p>
                 <button
-                  onClick={() => setAddFriendOpen(true)}
-                  className="px-5 py-2.5 text-sm font-semibold transition-all active:scale-[0.97]"
+                  onClick={inviteFromRecs}
+                  className="px-5 min-h-[44px] text-sm font-semibold transition-all active:scale-[0.97]"
                   style={{ background: "var(--brand)", color: "white", borderRadius: 14 }}
                 >
                   Invite a friend
@@ -434,7 +435,6 @@ export default function InboxPage() {
       <BottomNav />
 
       <SendMessageSheet isOpen={composeOpen} onClose={() => setComposeOpen(false)} />
-      <AddFriendSheet isOpen={addFriendOpen} onClose={() => setAddFriendOpen(false)} />
     </div>
   );
 }

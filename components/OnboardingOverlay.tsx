@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/authContext";
-import AddFriendSheet from "@/components/AddFriendSheet";
+import { useInvite } from "@/lib/useInvite";
 
 const TOTAL_SLIDES = 4;
 
@@ -19,9 +19,10 @@ export default function OnboardingOverlay({
   const router = useRouter();
   const [visible, setVisible] = useState(false);
   const [slide, setSlide] = useState(0);
-  const [addFriendOpen, setAddFriendOpen] = useState(false);
-  const [inviteSent, setInviteSent] = useState(false);
+  const [inviteDone, setInviteDone] = useState(false);
   const [completing, setCompleting] = useState(false);
+  const markInviteDone = useCallback(() => setInviteDone(true), []);
+  const { invite } = useInvite("onboarding", { active: isOpen, onDone: markInviteDone });
 
   useEffect(() => {
     if (isOpen) requestAnimationFrame(() => setVisible(true));
@@ -29,7 +30,7 @@ export default function OnboardingOverlay({
       setVisible(false);
       setTimeout(() => {
         setSlide(0);
-        setInviteSent(false);
+        setInviteDone(false);
         setCompleting(false);
       }, 300);
     }
@@ -85,8 +86,8 @@ export default function OnboardingOverlay({
           {slide === 1 && <Slide2 onNext={advance} />}
           {slide === 2 && (
             <Slide3
-              inviteSent={inviteSent}
-              onInvitePress={() => setAddFriendOpen(true)}
+              inviteDone={inviteDone}
+              onInvitePress={invite}
               onNext={advance}
             />
           )}
@@ -95,13 +96,6 @@ export default function OnboardingOverlay({
           )}
         </div>
       </div>
-
-      <AddFriendSheet
-        isOpen={addFriendOpen}
-        onClose={() => setAddFriendOpen(false)}
-        onSuccess={() => setInviteSent(true)}
-        elevated
-      />
     </>
   );
 }
@@ -217,11 +211,11 @@ function Slide2({ onNext }: { onNext: () => void }) {
 /* ─── Slide 3: Add your first friend ───────────────────────────── */
 
 function Slide3({
-  inviteSent,
+  inviteDone,
   onInvitePress,
   onNext,
 }: {
-  inviteSent: boolean;
+  inviteDone: boolean;
   onInvitePress: () => void;
   onNext: () => void;
 }) {
@@ -254,11 +248,11 @@ function Slide3({
             Start with a friend
           </h1>
           <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
-            wiw works best when your friends are on it. Invite someone now via SMS.
+            wiw works best when your friends are on it. Invite someone now and you&apos;ll be connected as soon as they join.
           </p>
         </div>
 
-        {inviteSent && (
+        {inviteDone && (
           <div
             className="flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium"
             style={{
@@ -271,13 +265,13 @@ function Slide3({
               <circle cx="8" cy="8" r="7" fill="#10b981" />
               <path d="M5 8L7 10L11 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Invite sent — nice one.
+            Nice one. You&apos;ll connect when they join.
           </div>
         )}
       </div>
 
       <div className="space-y-3">
-        {inviteSent ? (
+        {inviteDone ? (
           <PrimaryButton onClick={onNext}>Continue</PrimaryButton>
         ) : (
           <>

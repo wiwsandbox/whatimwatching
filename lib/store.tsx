@@ -57,6 +57,7 @@ interface AppState {
   /** @deprecated use setWatchlistStatus */
   markWatchlistWatched: (id: string) => void;
   showToast: (message: string) => void;
+  logEvent: (eventType: string, metadata?: Record<string, unknown>) => Promise<void>;
   sendRecommendation: (
     tmdbId: number,
     mediaType: MediaType,
@@ -879,6 +880,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setRating,
         markWatchlistWatched,
         showToast,
+        logEvent,
         sendRecommendation,
         mustWatchRemaining,
         mustWatchUnlimited,

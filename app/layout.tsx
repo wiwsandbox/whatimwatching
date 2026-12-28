@@ -8,6 +8,7 @@ import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import PushSetup from "@/components/PushSetup";
 import SplashScreen from "@/components/SplashScreen";
 import OnboardingTrigger from "@/components/OnboardingTrigger";
+import InviteRedeemer from "@/components/InviteRedeemer";
 
 const playfair = Playfair_Display({
   weight: ["700", "900"],
@@ -64,6 +65,7 @@ export default function RootLayout({
               {children}
               <ToastDisplay />
               <OnboardingTrigger />
+              <InviteRedeemer />
             </AppProvider>
             <PushSetup />
           </AuthProvider>

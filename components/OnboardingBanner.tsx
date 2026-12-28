@@ -1,18 +1,17 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/authContext";
 import { useApp } from "@/lib/store";
 import { getClient } from "@/lib/supabase/client";
-import AddFriendSheet from "@/components/AddFriendSheet";
+import { useInvite } from "@/lib/useInvite";
 
 export default function OnboardingBanner() {
   const { user, profile, profileLoading, loading } = useAuth();
   const { watchlist } = useApp();
   const [visible, setVisible] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [addFriendOpen, setAddFriendOpen] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [tasks, setTasks] = useState({
     invitedFriend: false,
@@ -21,6 +20,8 @@ export default function OnboardingBanner() {
     recommended: false,
   });
   const checkedRecs = useRef(false);
+  const markInvited = useCallback(() => setTasks((prev) => ({ ...prev, invitedFriend: true })), []);
+  const { invite } = useInvite("onboarding_banner", { active: visible, onDone: markInvited });
 
   useEffect(() => {
     if (loading || profileLoading) return;
@@ -162,19 +163,13 @@ export default function OnboardingBanner() {
                 <TaskRow
                   done={tasks.invitedFriend}
                   label="Invite a friend"
-                  subtitle="Share wiw with someone you know"
+                  subtitle="Text them your link"
+                  onPress={tasks.invitedFriend ? undefined : invite}
                   cta={
                     !tasks.invitedFriend ? (
-                      <button
-                        onClick={() => {
-                          setSheetOpen(false);
-                          setAddFriendOpen(true);
-                        }}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-full flex-shrink-0 transition-all active:scale-95"
-                        style={{ background: "var(--brand)", color: "white" }}
-                      >
-                        Invite
-                      </button>
+                      <svg width="16" height="16" viewBox="0 0 14 14" fill="none" className="flex-shrink-0">
+                        <path d="M5 3L9 7L5 11" stroke="var(--brand)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
                     ) : null
                   }
                 />
@@ -242,16 +237,6 @@ export default function OnboardingBanner() {
           </div>
         </>
       )}
-
-      <AddFriendSheet
-        isOpen={addFriendOpen}
-        onClose={() => setAddFriendOpen(false)}
-        onSuccess={() => {
-          localStorage.setItem("wiw_invited_friend", "true");
-          setTasks((prev) => ({ ...prev, invitedFriend: true }));
-        }}
-        elevated
-      />
     </>
   );
 }
@@ -261,14 +246,18 @@ function TaskRow({
   label,
   subtitle,
   cta,
+  onPress,
 }: {
   done: boolean;
   label: string;
   subtitle: string;
   cta: React.ReactNode;
+  /** Makes the whole row the button */
+  onPress?: () => void;
 }) {
+  const Row = onPress ? "button" : "div";
   return (
-    <div className="flex items-center gap-3">
+    <Row onClick={onPress} className={`w-full min-h-[44px] flex items-center gap-3 text-left ${onPress ? "active:opacity-70" : ""}`}>
       <div
         className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0"
         style={{
@@ -303,6 +292,6 @@ function TaskRow({
         </p>
       </div>
       {cta}
-    </div>
+    </Row>
   );
 }

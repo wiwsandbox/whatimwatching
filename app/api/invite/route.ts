@@ -80,48 +80,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, found: true });
   }
 
-  // User not found — send SMS invite if Twilio is configured
-  const accountSid = process.env.TWILIO_ACCOUNT_SID;
-  const authToken = process.env.TWILIO_AUTH_TOKEN;
-  const fromNumber = process.env.TWILIO_FROM_NUMBER;
-
-  if (accountSid && authToken && fromNumber) {
-    const smsBody =
-      `Hey! ${senderName} wants to connect with you on wiw — the app for sharing what you're watching. ` +
-      `Join here: https://whatimwatching.vercel.app`;
-
-    const params = new URLSearchParams({ To: phone, From: fromNumber, Body: smsBody });
-
-    try {
-      const res = await fetch(
-        `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString("base64")}`,
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-          body: params.toString(),
-        }
-      );
-
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        // Twilio's message can quote the dialled number; keep it out of logs and responses
-        const smsError = String(errBody?.message || `Twilio error ${res.status}`)
-          .replace(/\+?\d[\d\s().-]{5,}\d/g, "that number");
-        console.error("Twilio SMS error:", res.status, errBody?.code);
-        return NextResponse.json({ success: false, found: false, smsSent: false, smsError });
-      }
-
-      return NextResponse.json({ success: true, found: false, smsSent: true });
-    } catch (err) {
-      const smsError = err instanceof Error ? err.message : "Network error sending SMS";
-      console.error("Twilio fetch failed:", smsError);
-      return NextResponse.json({ success: false, found: false, smsSent: false, smsError });
-    }
-  }
-
-  // Twilio not configured
-  return NextResponse.json({ success: true, found: false, smsSent: false, noTwilio: true });
+  // Not a member. The caller texts them a personal link from their own phone.
+  return NextResponse.json({ success: true, found: false });
 }
