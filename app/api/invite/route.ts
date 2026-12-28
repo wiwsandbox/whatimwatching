@@ -1,9 +1,10 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { createClient as createServerClient } from "@/lib/supabase/server";
 import { sendPushToUser } from "@/lib/sendPush";
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
+  const supabase = await createServerClient();
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -19,12 +20,22 @@ export async function POST(request: NextRequest) {
     .single();
   const senderName = senderProfile?.display_name || senderProfile?.username || "Someone";
 
-  // Look up recipient by phone number
-  const { data: recipient } = await supabase
+  // Look up recipient by phone number. Clients can't read profiles.phone, so this
+  // one query uses the service role; everything else stays on the caller's session.
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceRoleKey) return NextResponse.json({ error: "Not configured" }, { status: 500 });
+
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceRoleKey);
+  const { data: recipient, error: lookupError } = await admin
     .from("profiles")
-    .select("id, username, display_name")
+    .select("id")
     .eq("phone", phone)
     .maybeSingle();
+
+  // Don't fall through to an SMS invite when the lookup itself failed
+  if (lookupError) {
+    return NextResponse.json({ error: "Could not look up that number" }, { status: 500 });
+  }
 
   if (recipient) {
     if (recipient.id === user.id) {
@@ -96,8 +107,10 @@ export async function POST(request: NextRequest) {
 
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
-        const smsError = errBody?.message || `Twilio error ${res.status}`;
-        console.error("Twilio SMS error:", smsError, errBody);
+        // Twilio's message can quote the dialled number; keep it out of logs and responses
+        const smsError = String(errBody?.message || `Twilio error ${res.status}`)
+          .replace(/\+?\d[\d\s().-]{5,}\d/g, "that number");
+        console.error("Twilio SMS error:", res.status, errBody?.code);
         return NextResponse.json({ success: false, found: false, smsSent: false, smsError });
       }
 

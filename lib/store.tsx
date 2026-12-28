@@ -411,18 +411,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const acceptFriendRequest = useCallback(
     async (id: string, senderId: string) => {
       if (!userId) return;
-      const now = new Date().toISOString();
-      const { error: updateError } = await supabase
-        .from("friendships")
-        .update({ status: "accepted", accepted_at: now })
-        .eq("id", id);
-      if (updateError) { showToast("Could not accept request"); return; }
-
-      // Insert reciprocal row so both users see each other as friends
-      await supabase.from("friendships").upsert(
-        { user_id: userId, friend_id: senderId, status: "accepted", accepted_at: now },
-        { onConflict: "user_id,friend_id" }
-      );
+      // Marks the request accepted and writes the reciprocal row in one
+      // transaction (migration 023); clients can't update friendships directly.
+      const { error } = await supabase.rpc("accept_friend_request", { request_id: id });
+      if (error) { showToast("Could not accept request"); return; }
 
       setFriendRequests((prev) => prev.filter((r) => r.id !== id));
       showToast("Friend added!");

@@ -23,6 +23,11 @@ export interface Profile {
   must_watch_remaining?: number;
 }
 
+// Explicit list, never "*": profiles.phone is not readable by clients, so a
+// wildcard select would be refused.
+const PROFILE_COLUMNS =
+  "id, username, display_name, avatar_url, bio, created_at, onboarding_completed, signup_source, must_watch_remaining";
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
@@ -53,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfileLoading(true);
       const { data } = await supabase
         .from("profiles")
-        .select("*")
+        .select(PROFILE_COLUMNS)
         .eq("id", userId)
         .single();
       setProfile(data ?? null);
